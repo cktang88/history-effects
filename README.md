@@ -19,7 +19,22 @@ How the database is built is described in [`pipeline/README.md`](./pipeline/READ
 - **Tests**: Vitest in both packages (70 tests total).
 - **Lint**: oxlint at the repo root.
 - **Pre-commit**: [prek](https://github.com/j178/prek) runs oxlint + tests via `.pre-commit-config.yaml` before every commit.
-- **Default model**: `anthropic/claude-haiku-5.5` (override via `OPENROUTER_MODEL` env var).
+- **Default model**: `anthropic/claude-haiku-5.5` (override via `OPENROUTER_MODEL` env var; see [Model](#model)).
+
+## Model
+
+The server uses `anthropic/claude-haiku-5.5` at reasoning effort `low` (`OPENROUTER_REASONING`). To try Meta's muse-ember, set `OPENROUTER_MODEL=meta/muse-ember-1.1:free`; for `meta/` models the server asks for Meta's endpoint first (`provider: { order: ["meta"], allowFallbacks: true }`).
+
+Eval 2026-12-09, effort `low` for both, through the server's streaming routes. `server/logs/` isn't in the repository, so the 10 inputs were reconstructed from the web client's calls and the atlas: explore × 5 (black death, printing press, Meiji Restoration, Napoleon, Suez Canal) and one each of effects, causes, path × 2, explain. Checks: required fields, valid enum values, item counts, effects after / causes before the event, chronological path steps, excluded title not repeated.
+
+| Use case | n | muse-ember-1.1:free: pass, median time, median output tokens | claude-haiku-5.5: pass, median time, median output tokens |
+|---|---|---|---|
+| explore | 5 | 5/5, 9.9 s, 2585 | 5/5, 21.3 s, 4338 |
+| effects / causes / path / explain | 5 | 5/5, 6.4 s, 2059 | 5/5, 9.5 s, 1976 |
+
+Review findings: on the path route muse-ember left out the per-step `strength` and `reasoning` in 7 of 8 calls (Haiku 0 of 4); the server silently fills in "contributing" and an empty mechanism, so the path loses its strength and explanation text. The eval's checks didn't catch this. Haiku's effects were more discrete, namable events; muse-ember's included trends such as "Labor scarcity and rising wages". Muse-ember was faster mostly because Haiku writes ~1.7x more tokens on explore. 3 of the 5 explore inputs resolve in the atlas and never reach the LLM in real use. `/api/enrich` wasn't in the eval; in one reviewer call muse-ember put markdown citation links in the description and a wrong date (1856 for 1858). Haiku wrapped 2 of 10 replies in code fences (the parser handles it). Haiku stays the default because of the path regression.
+
+muse-ember-1.1:free is free only until Dec 15 2026 and limited to 20 requests/min and 1000/day; Haiku 5.5 costs $0.10/$0.50 per M input/output tokens (the 10 requests cost $0.017).
 
 ## Project layout
 

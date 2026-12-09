@@ -21,6 +21,12 @@ type ReasoningEffort = "minimal" | "low" | "medium" | "high";
 
 export const DEFAULT_MODEL = "anthropic/claude-haiku-5.5";
 
+// Opt-in meta/ models (e.g. OPENROUTER_MODEL=meta/muse-ember-1.1:free): Meta's own
+// endpoint serves them fastest; try it first, but fall back if it's down.
+function providerFor(model: string): ChatRequest["provider"] | undefined {
+  return model.startsWith("meta/") ? { order: ["meta"], allowFallbacks: true } : undefined;
+}
+
 function reasoningEffort(): ReasoningEffort | null {
   const v = (process.env.OPENROUTER_REASONING || "low").toLowerCase();
   if (v === "off" || v === "none" || v === "0") return null;
@@ -74,6 +80,7 @@ export async function completeJSON<T = unknown>(opts: CompletionOptions): Promis
     ],
     temperature: opts.temperature ?? 0.4,
     responseFormat: { type: "json_object" },
+    ...(providerFor(model) ? { provider: providerFor(model) } : {}),
     ...(reasoningEffort() ? { reasoning: { effort: reasoningEffort()! } } : {}),
     cacheControl: { type: "ephemeral" },
     stream: !!opts.onToken,
@@ -221,6 +228,7 @@ async function requestJSONRepair(
       ],
       temperature: 0,
       responseFormat: { type: "json_object" },
+      ...(providerFor(model) ? { provider: providerFor(model) } : {}),
       cacheControl: { type: "ephemeral" },
       plugins: [{ id: "response-healing" }],
       stream: false,

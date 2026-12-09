@@ -109,7 +109,7 @@ The model is told to:
 ## OpenRouter / Kimi JSON handling
 
 - The server uses `@openrouter/sdk` rather than hand-built `fetch` calls.
-- The default model is `anthropic/claude-haiku-5.5`.
+- The default model is `anthropic/claude-haiku-5.5`. `meta/` models (opt-in via `OPENROUTER_MODEL`) are sent to Meta's endpoint first (`provider: { order: ["meta"], allowFallbacks: true }`).
 - Requests use OpenRouter JSON mode with `responseFormat: { type: "json_object" }`.
 - Prompts include explicit output examples and field meanings, matching Kimi's JSON Mode guidance.
 - Non-streaming calls enable OpenRouter's `response-healing` plugin.
